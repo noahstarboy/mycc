@@ -1,4 +1,5 @@
+*.o
+mycc
 test
 test-demo
 main
-mycc
