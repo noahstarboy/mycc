@@ -3,7 +3,7 @@ CFLAGS := -Wall -Wextra -Werror -std=c99 -pedantic -g
 LIBS :=
 BIN := mycc
 
-SRC := main.c
+SRC := main.c lexer.c 
 OBJ := ${SRC:.c=.o}
 
 all: ${OBJ}
