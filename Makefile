@@ -1,7 +1,16 @@
 CC := cc
 CFLAGS := -Wall -Wextra -Werror -std=c99 -pedantic -g
+LIBS :=
+BIN := mycc
 
 SRC := main.c
+OBJ := ${SRC:.c=.o}
 
-mycc: $(SRC)
-	$(CC) $(CFLAGS) $(SRC) -o mycc
+all: ${OBJ}
+	${CC} ${LIBS} ${OBJ} -o ${BIN}
+
+%.o: %.c
+	${CC} ${CFLAGS} -c $< -o $@
+.PHONY: clean
+clean:
+	rm -f ${OBJ} ${BIN}																					
