@@ -61,6 +61,28 @@ static ast_node_t *statement(void)
 {
     ast_node_t *node = calloc(1, sizeof(ast_node_t));
 
+    if (check_token(IF)) {
+        next();
+        expect(LPAREN, "expected (");
+        node->ty = IF_STMT;
+        node->value = expression();
+        expect(RPAREN, "expected )");
+        node->body = statement();
+        return node;
+    }
+
+    if (check_token(LBRACE)) {
+        next();
+        node->ty = BLOCK;
+        ast_node_t **tail = &node->body;
+        while (list && !check_token(RBRACE)) {
+            *tail = statement();
+            tail = &(*tail)->next;
+        }
+        expect(RBRACE, "expected }");
+        return node;
+    }
+
     if (check_token(INT_KW)) {
         next();
         if (!check_token(IDENTIFIER)) fail("expected name");
@@ -103,6 +125,23 @@ ast_node_t *ast_parse(void)
 }
 
 ast_node_t *expression(void)
+{
+    ast_node_t *t = sum();
+
+    while (check_token(GREATER) || check_token(LESS)) {
+        ast_node_t *b = calloc(1, sizeof(ast_node_t));
+        b->ty = BINARY;
+        b->binary.op = check_token(GREATER) ? OP_GREATER : OP_LESS;
+        next();
+        b->binary.left = t;
+        b->binary.right = sum();
+        t = b;
+    }
+
+    return t;
+}
+
+ast_node_t *sum(void)
 {
     ast_node_t *t = term();
 

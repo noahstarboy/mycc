@@ -51,6 +51,19 @@ token_t *lexer_parse(const char *source)
             case '=':
                 lexer_push(ASSIGN, "=");
                 break;
+            case '>':
+                lexer_push(GREATER, ">");
+                break;
+            case '<':
+                lexer_push(LESS, "<");
+                break;
+            case '{':
+                lexer_push(LBRACE, "{");
+                break;
+            case '}':
+                lexer_push(RBRACE, "}");
+                break;
+
         }
 
               if (isalpha(current) || current == '_') {
@@ -66,6 +79,8 @@ token_t *lexer_parse(const char *source)
                 lexer_push(RETURN, word);
             } else if (strcmp(word, "int") == 0) {
                 lexer_push(INT_KW, word);
+            } else if (strcmp(word, "if") == 0) {
+                lexer_push(IF, word);    
             } else {
                 lexer_push(IDENTIFIER, word);
             }

@@ -25,6 +25,8 @@ typedef enum token_type {
     RPAREN,
     SEMICOLON,
     INT_KW,
+    LBRACE,
+    RBRACE,
 
     // logival operators
     GREATER,

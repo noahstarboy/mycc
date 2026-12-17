@@ -29,6 +29,8 @@ typedef enum ast_type {
     BINARY,
     DECL,
     RET,
+    IF_STMT,
+    BLOCK,
 } ast_type_t;
 
 typedef enum expr_type {
@@ -52,6 +54,7 @@ typedef struct ast_node {
     expr_type_t expr_ty;
     struct ast_node *next;
     struct ast_node *value;
+    struct ast_node *body;
     int offset;
     union {
     uint64_t integer;
@@ -73,6 +76,7 @@ token_t *next(void);
 uint8_t check_token(token_type_t ty);
 ast_node_t *ast_parse(void);
 ast_node_t *expression(void);
+ast_node_t *sum(void);
 ast_node_t *term(void);
 ast_node_t *factor(void);
 void ast_walk(ast_node_t *ast);

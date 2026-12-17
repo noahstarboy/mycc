@@ -14,6 +14,15 @@ void codegen(ast_node_t *n)
     } else if (n->ty == RET) {
         codegen(n->value);
         printf("  leave\n  ret\n");
+    } else if (n->ty == IF_STMT) {
+        static int labels = 0;
+        int label = labels++;
+        codegen(n->value);
+        printf("  cmp $0, %%rax\n  je .L%d\n", label);    // false: skip
+        codegen(n->body);
+        printf(".L%d:\n", label);
+    } else if (n->ty == BLOCK) {
+        for (ast_node_t *s = n->body; s; s = s->next) codegen(s);
     } else if (n->ty == BINARY) {
         codegen(n->binary.right);
         printf("  push %%rax\n");
@@ -24,12 +33,14 @@ void codegen(ast_node_t *n)
         if (n->binary.op == OP_MINUS) printf("  sub %%rcx, %%rax\n");
         if (n->binary.op == OP_STAR)  printf("  imul %%rcx, %%rax\n");
         if (n->binary.op == OP_SLASH) printf("  cqo\n  idiv %%rcx\n");
+        if (n->binary.op == OP_GREATER) printf("  cmp %%rcx, %%rax\n  setg %%al\n  movzb %%al, %%rax\n");
+        if (n->binary.op == OP_LESS)    printf("  cmp %%rcx, %%rax\n  setl %%al\n  movzb %%al, %%rax\n");
     }
 }
 
 int main(void)
 {
-    lexer_parse("int a = 5; int b = 3; return a * b;");
+    lexer_parse("int a = 5; if (a < 3) { return 1; } return 0;");
     ast_node_t *ast = ast_parse();
 
     printf(".globl main\nmain:\n");
