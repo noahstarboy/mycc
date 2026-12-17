@@ -49,22 +49,34 @@ void codegen(ast_node_t *n)
     }
 }
 
-int main(void)
+int main(int argc, char **argv)
 {
-    lexer_parse("int i = 0; int s = 0;"
-                "while (i < 5) { i = i + 1; s = s + i; }"
-                "return s;");
+    if (argc != 2) {
+        fprintf(stderr, "usage: ./mycc file.c\n");
+        return 1;
+    }
+
+    FILE *f = fopen(argv[1], "r");
+    if (!f) {
+        perror(argv[1]);
+        return 1;
+    }
+
+    static char source[65536];               // files up to 64 KB
+    size_t len = fread(source, 1, sizeof(source) - 1, f);
+    source[len] = '\0';
+    fclose(f);
+
+    lexer_parse(source);
     ast_node_t *ast = ast_parse();
 
     printf(".globl main\nmain:\n");
     printf("  push %%rbp\n  mov %%rsp, %%rbp\n");
-    printf("  sub $800, %%rsp\n");                // room for 100 variables
+    printf("  sub $800, %%rsp\n");
 
-    for (ast_node_t *n = ast; n; n = n->next) {
-        codegen(n);
-    }
+    for (ast_node_t *n = ast; n; n = n->next) codegen(n);
 
-    printf("  mov $0, %%rax\n  leave\n  ret\n");  // if there is no return
+    printf("  mov $0, %%rax\n  leave\n  ret\n");
     printf(".section .note.GNU-stack,\"\",@progbits\n");
     return 0;
 }
