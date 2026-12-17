@@ -48,17 +48,26 @@ token_t *lexer_parse(const char *source)
             case ';':
                 lexer_push(SEMICOLON, ";");
                 break;
+            case '=':
+                lexer_push(ASSIGN, "=");
+                break;
         }
 
-                if (isalpha(current)) {
+              if (isalpha(current) || current == '_') {
             size_t start = i;
-            while (isalpha(source[i])) i++;
+            while (isalnum(source[i]) || source[i] == '_') i++;
 
-            if (i - start == 6 && strncmp(&source[start], "return", 6) == 0) {
-                lexer_push(RETURN, "return");
+            size_t len = i - start;
+            char *word = malloc(len + 1);
+            strncpy(word, &source[start], len);
+            word[len] = '\0';
+
+            if (strcmp(word, "return") == 0) {
+                lexer_push(RETURN, word);
+            } else if (strcmp(word, "int") == 0) {
+                lexer_push(INT_KW, word);
             } else {
-                fprintf(stderr, "error: unknown word\n");
-                exit(1);
+                lexer_push(IDENTIFIER, word);
             }
             i--;
             continue;

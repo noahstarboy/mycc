@@ -1,6 +1,7 @@
 #include "parser.h"
 #include <stdlib.h>
 #include <stdio.h>
+#include <string.h>
 
 extern token_t *list;
 extern token_t *head;
@@ -34,24 +35,71 @@ uint8_t check_token(token_type_t ty)
     return list->ty == ty;
 }
 
+static char *names[100];
+static int count = 0;
+
+static int find_var(const char *name)
+{
+    for (int i = 0; i < count; i++)
+        if (strcmp(names[i], name) == 0) return (i + 1) * 8;
+    return 0;
+}
+
+static void fail(const char *msg)
+{
+    fprintf(stderr, "error: %s\n", msg);
+    exit(1);
+}
+
+static void expect(token_type_t ty, const char *msg)
+{
+    if (!check_token(ty)) fail(msg);
+    next();
+}
+
+static ast_node_t *statement(void)
+{
+    ast_node_t *node = calloc(1, sizeof(ast_node_t));
+
+    if (check_token(INT_KW)) {
+        next();
+        if (!check_token(IDENTIFIER)) fail("expected name");
+        char *name = list->lexeme;
+        next();
+        expect(ASSIGN, "expected =");
+
+        node->ty = DECL;
+        node->identifier = name;
+        node->value = expression();
+
+        if (find_var(name)) fail("variable already declared");
+        if (count == 100) fail("too many variables");
+        names[count++] = name;
+        node->offset = count * 8;
+    } else if (check_token(RETURN)) {
+        next();
+        node->ty = RET;
+        node->value = expression();
+    } else {
+        fail("expected int or return");
+    }
+
+    expect(SEMICOLON, "expected ;");
+    return node;
+}
+
 ast_node_t *ast_parse(void)
 {
     list = head->next;
 
-    if (!check_token(RETURN)) {
-        fprintf(stderr, "error: expected return\n");
-        exit(1);
+    ast_node_t *first = NULL;
+    ast_node_t **tail = &first;
+
+    while (list) {
+        *tail = statement();
+        tail = &(*tail)->next;
     }
-    next();
-
-    ast_node_t *node = expression();
-
-    if (!check_token(SEMICOLON)) {
-        fprintf(stderr, "error: expected ;\n");
-        exit(1);
-    }
-
-    return node;
+    return first;
 }
 
 ast_node_t *expression(void)
@@ -110,13 +158,31 @@ ast_node_t *factor(void)
         return node;
     }
 
+        if (check_token(IDENTIFIER)) {
+        ast_node_t *node = calloc(1, sizeof(ast_node_t));
+        node->ty = ID;
+        node->identifier = list->lexeme;
+        node->offset = find_var(list->lexeme);
+        if (!node->offset) fail("unknown variable");
+        next();
+        return node;
+    }
+
     return NULL;
 }
 
 void ast_walk(ast_node_t *ast)
 {
     if (!ast) return;
-
+        if (ast->ty == ID) printf("%s", ast->identifier);
+    if (ast->ty == DECL) {
+        printf("int %s = ", ast->identifier);
+        ast_walk(ast->value);
+    }
+    if (ast->ty == RET) {
+        printf("return ");
+        ast_walk(ast->value);
+    }
 
     if (ast->ty == INTEGER) {
         printf("%lu", (unsigned long)ast->integer);

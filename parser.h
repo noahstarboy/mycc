@@ -27,6 +27,8 @@ typedef enum ast_type {
     ID,
     UNARY,
     BINARY,
+    DECL,
+    RET,
 } ast_type_t;
 
 typedef enum expr_type {
@@ -48,6 +50,9 @@ typedef enum expr_type {
 typedef struct ast_node {
     ast_type_t ty;
     expr_type_t expr_ty;
+    struct ast_node *next;
+    struct ast_node *value;
+    int offset;
     union {
     uint64_t integer;
     double fl;
