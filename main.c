@@ -22,7 +22,7 @@ void codegen(ast_node_t *n)
 
 int main(void)
 {
-    lexer_parse("2 + 3 * 4");
+    lexer_parse("(2 + 3) * 4");
     ast_node_t *ast = ast_parse();
 
     printf(".globl main\nmain:\n");

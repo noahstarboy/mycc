@@ -21,6 +21,8 @@ typedef enum token_type {
     PLUS_PLUS,
     MINUS_MINUS,
     ASSIGN,
+    LPAREN,
+    RPAREN,
 
     // logival operators
     GREATER,

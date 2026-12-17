@@ -38,6 +38,12 @@ token_t *lexer_parse(const char *source)
             case '/':
                 lexer_push(SLASH, "/");
                 break;
+            case '(':
+                lexer_push(LPAREN, "(");
+                break;
+            case ')':
+                lexer_push(RPAREN, ")");
+                break;
         }
 
         if (isdigit(current)) {

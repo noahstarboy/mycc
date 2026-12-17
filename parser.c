@@ -90,6 +90,13 @@ ast_node_t *factor(void)
         return node;
     }
 
+    if (check_token(LPAREN)) {
+        next();                          // skip (
+        ast_node_t *node = expression(); // parse what's inside
+        next();                          // skip )
+        return node;
+    }
+
     return NULL;
 }
 
