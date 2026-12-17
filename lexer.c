@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <ctype.h>
 #include <string.h>
+#include <stdio.h>
 
 token_t *list;
 token_t *head;
@@ -44,6 +45,23 @@ token_t *lexer_parse(const char *source)
             case ')':
                 lexer_push(RPAREN, ")");
                 break;
+            case ';':
+                lexer_push(SEMICOLON, ";");
+                break;
+        }
+
+                if (isalpha(current)) {
+            size_t start = i;
+            while (isalpha(source[i])) i++;
+
+            if (i - start == 6 && strncmp(&source[start], "return", 6) == 0) {
+                lexer_push(RETURN, "return");
+            } else {
+                fprintf(stderr, "error: unknown word\n");
+                exit(1);
+            }
+            i--;
+            continue;
         }
 
         if (isdigit(current)) {

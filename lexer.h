@@ -23,6 +23,7 @@ typedef enum token_type {
     ASSIGN,
     LPAREN,
     RPAREN,
+    SEMICOLON,
 
     // logival operators
     GREATER,

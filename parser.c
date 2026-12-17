@@ -36,9 +36,22 @@ uint8_t check_token(token_type_t ty)
 
 ast_node_t *ast_parse(void)
 {
-    list = head;
-    list = list->next;
-    return expression();
+    list = head->next;
+
+    if (!check_token(RETURN)) {
+        fprintf(stderr, "error: expected return\n");
+        exit(1);
+    }
+    next();
+
+    ast_node_t *node = expression();
+
+    if (!check_token(SEMICOLON)) {
+        fprintf(stderr, "error: expected ;\n");
+        exit(1);
+    }
+
+    return node;
 }
 
 ast_node_t *expression(void)
