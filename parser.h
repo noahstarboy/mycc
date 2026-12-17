@@ -31,6 +31,8 @@ typedef enum ast_type {
     RET,
     IF_STMT,
     BLOCK,
+    SET,
+    LOOP,
 } ast_type_t;
 
 typedef enum expr_type {

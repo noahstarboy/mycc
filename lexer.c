@@ -80,7 +80,9 @@ token_t *lexer_parse(const char *source)
             } else if (strcmp(word, "int") == 0) {
                 lexer_push(INT_KW, word);
             } else if (strcmp(word, "if") == 0) {
-                lexer_push(IF, word);    
+                lexer_push(IF, word);
+            } else if (strcmp(word, "while") == 0) {
+                lexer_push(WHILE, word);  
             } else {
                 lexer_push(IDENTIFIER, word);
             }

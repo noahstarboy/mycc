@@ -83,6 +83,27 @@ static ast_node_t *statement(void)
         return node;
     }
 
+    if (check_token(WHILE)) {
+        next();
+        expect(LPAREN, "expected (");
+        node->ty = LOOP;
+        node->value = expression();
+        expect(RPAREN, "expected )");
+        node->body = statement();
+        return node;
+    }
+
+    if (check_token(IDENTIFIER)) {
+        node->ty = SET;
+        node->offset = find_var(list->lexeme);
+        if (!node->offset) fail("unknown variable");
+        next();
+        expect(ASSIGN, "expected =");
+        node->value = expression();
+        expect(SEMICOLON, "expected ;");
+        return node;
+    }
+
     if (check_token(INT_KW)) {
         next();
         if (!check_token(IDENTIFIER)) fail("expected name");

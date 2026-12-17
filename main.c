@@ -23,6 +23,17 @@ void codegen(ast_node_t *n)
         printf(".L%d:\n", label);
     } else if (n->ty == BLOCK) {
         for (ast_node_t *s = n->body; s; s = s->next) codegen(s);
+    } else if (n->ty == SET) {
+        codegen(n->value);
+        printf(" mov %%rax, -%d(%%rbp)\n", n->offset);
+    } else if (n->ty == LOOP) {
+        static int loops = 0;
+        int label = loops++;
+        printf(".Wstart%d:\n", label);
+        codegen(n->value);
+        printf(" cmp $0, %%rax\n je .Wend%d\n", label);
+        codegen(n->body);
+        printf(" jmp .Wstart%d\n.Wend%d:\n", label, label); 
     } else if (n->ty == BINARY) {
         codegen(n->binary.right);
         printf("  push %%rax\n");
@@ -40,7 +51,9 @@ void codegen(ast_node_t *n)
 
 int main(void)
 {
-    lexer_parse("int a = 5; if (a < 3) { return 1; } return 0;");
+    lexer_parse("int i = 0; int s = 0;"
+                "while (i < 5) { i = i + 1; s = s + i; }"
+                "return s;");
     ast_node_t *ast = ast_parse();
 
     printf(".globl main\nmain:\n");
