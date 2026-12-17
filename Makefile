@@ -1,9 +1,9 @@
 CC := cc
-CFLAGS := -Wall -Wextra -Werror -std=c99 -pedantic -g
+CFLAGS := -Wall -Wextra -Werror -std=c11 -pedantic -g
 LIBS :=
 BIN := mycc
 
-SRC := main.c lexer.c 
+SRC := main.c lexer.c parser.c
 OBJ := ${SRC:.c=.o}
 
 all: ${OBJ}

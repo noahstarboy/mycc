@@ -5,8 +5,8 @@
 #include <ctype.h>
 #include <string.h>
 
-static token_t *list;
-static token_t *head;
+token_t *list;
+token_t *head;
 
 void lexer_push(token_type_t ty, char *lexeme)
 {

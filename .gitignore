@@ -3,3 +3,7 @@ mycc
 test
 test-demo
 main
+*.o
+mycc
+out
+out.s

@@ -1,14 +1,14 @@
 #ifndef PARSER_H
 #define PARSER_H
 
-#include <lexer.h>
+#include "lexer.h"
 #include <stdint.h>
 #include <stddef.h>
 
 typedef enum op {
     OP_PLUS,
     OP_MINUS,
-    OP_STAR
+    OP_STAR,
     OP_SLASH,
 
     OP_GREATER,
@@ -42,19 +42,34 @@ typedef enum expr_type {
     F64,
     VOID,
     STRUCT,
+    
 } expr_type_t;
 
-union ast_node {
+typedef struct ast_node {
     ast_type_t ty;
     expr_type_t expr_ty;
+    union {
     uint64_t integer;
     double fl;
     char *identifier;
-    struct unary {
+    struct {
+        op_t op;
+        struct ast_node *node;
+    } unary;
+    struct {
+        struct ast_node *left;
+        struct ast_node *right;
+        op_t op;
+      } binary;
+ };
+} ast_node_t;
 
-
-    };
-
-};
+token_t *next(void);
+uint8_t check_token(token_type_t ty);
+ast_node_t *ast_parse(void);
+ast_node_t *expression(void);
+ast_node_t *term(void);
+ast_node_t *factor(void);
+void ast_walk(ast_node_t *ast);
 
 #endif
