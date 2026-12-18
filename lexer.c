@@ -49,13 +49,20 @@ token_t *lexer_parse(const char *source)
                 lexer_push(SEMICOLON, ";");
                 break;
             case '=':
-                lexer_push(ASSIGN, "=");
+                if (source[i + 1] == '=') { lexer_push(EQUAL, "=="); i++; }
+                else lexer_push(ASSIGN, "=");
                 break;
             case '>':
-                lexer_push(GREATER, ">");
+                if (source[i + 1] == '=') { lexer_push(GREATER_EQ, ">="); i++; }
+                else lexer_push(GREATER, ">");
                 break;
             case '<':
-                lexer_push(LESS, "<");
+                if (source[i + 1] == '=') { lexer_push(LESS_EQ, "<="); i++; }
+                else lexer_push(LESS, "<");
+                break;
+            case '!':
+                if (source[i + 1] == '=') { lexer_push(NOT_EQ, "!="); i++; }
+                else lexer_push(NOT, "!");
                 break;
             case '{':
                 lexer_push(LBRACE, "{");
@@ -83,6 +90,8 @@ token_t *lexer_parse(const char *source)
                 lexer_push(IF, word);
             } else if (strcmp(word, "while") == 0) {
                 lexer_push(WHILE, word);  
+            } else if (strcmp(word, "else") == 0) {
+                lexer_push(ELSE, word);
             } else {
                 lexer_push(IDENTIFIER, word);
             }

@@ -18,8 +18,11 @@ void codegen(ast_node_t *n)
         static int labels = 0;
         int label = labels++;
         codegen(n->value);
-        printf("  cmp $0, %%rax\n  je .L%d\n", label);    // false: skip
+        printf("  cmp $0, %%rax\n  je .Lelse%d\n", label);
         codegen(n->body);
+        printf("  jmp .Lend%d\n.Lelse%d:\n", label, label);
+        if (n->else_body) codegen(n->else_body);
+        printf(".Lend%d:\n", label);
         printf(".L%d:\n", label);
     } else if (n->ty == BLOCK) {
         for (ast_node_t *s = n->body; s; s = s->next) codegen(s);
@@ -46,6 +49,10 @@ void codegen(ast_node_t *n)
         if (n->binary.op == OP_SLASH) printf("  cqo\n  idiv %%rcx\n");
         if (n->binary.op == OP_GREATER) printf("  cmp %%rcx, %%rax\n  setg %%al\n  movzb %%al, %%rax\n");
         if (n->binary.op == OP_LESS)    printf("  cmp %%rcx, %%rax\n  setl %%al\n  movzb %%al, %%rax\n");
+        if (n->binary.op == OP_GREATER_EQ) printf("  cmp %%rcx, %%rax\n  setge %%al\n  movzb %%al, %%rax\n");
+        if (n->binary.op == OP_LESS_EQ)    printf("  cmp %%rcx, %%rax\n  setle %%al\n  movzb %%al, %%rax\n");
+        if (n->binary.op == OP_EQUAL)      printf("  cmp %%rcx, %%rax\n  sete %%al\n  movzb %%al, %%rax\n");
+        if (n->binary.op == OP_NOT_EQ)     printf("  cmp %%rcx, %%rax\n  setne %%al\n  movzb %%al, %%rax\n");
     }
 }
 

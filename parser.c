@@ -68,6 +68,10 @@ static ast_node_t *statement(void)
         node->value = expression();
         expect(RPAREN, "expected )");
         node->body = statement();
+        if (check_token(ELSE)) {
+            next();
+            node->else_body = statement();
+        }
         return node;
     }
 
@@ -135,6 +139,14 @@ ast_node_t *ast_parse(void)
 {
     list = head->next;
 
+    if (check_token(INT_KW) && list->next &&
+        strcmp(list->next->lexeme, "main") == 0) {
+        next();                              // skip int
+        next();                              // skip main
+        expect(LPAREN, "expected (");
+        expect(RPAREN, "expected )");
+        if (!check_token(LBRACE)) fail("expected {");
+    }
     ast_node_t *first = NULL;
     ast_node_t **tail = &first;
 
@@ -149,11 +161,21 @@ ast_node_t *expression(void)
 {
     ast_node_t *t = sum();
 
-    while (check_token(GREATER) || check_token(LESS)) {
+    while (check_token(GREATER) || check_token(LESS) ||
+           check_token(GREATER_EQ) || check_token(LESS_EQ) ||
+           check_token(EQUAL) || check_token(NOT_EQ)) {
+        op_t op;
+        if (check_token(GREATER))         op = OP_GREATER;
+        else if (check_token(LESS))       op = OP_LESS;
+        else if (check_token(GREATER_EQ)) op = OP_GREATER_EQ;
+        else if (check_token(LESS_EQ))    op = OP_LESS_EQ;
+        else if (check_token(EQUAL))      op = OP_EQUAL;
+        else                              op = OP_NOT_EQ;
+        next();
+
         ast_node_t *b = calloc(1, sizeof(ast_node_t));
         b->ty = BINARY;
-        b->binary.op = check_token(GREATER) ? OP_GREATER : OP_LESS;
-        next();
+        b->binary.op = op;
         b->binary.left = t;
         b->binary.right = sum();
         t = b;
