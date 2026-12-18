@@ -33,6 +33,8 @@ typedef enum ast_type {
     BLOCK,
     SET,
     LOOP,
+    FUNC,
+    CALL,
 } ast_type_t;
 
 typedef enum expr_type {
@@ -58,6 +60,7 @@ typedef struct ast_node {
     struct ast_node *value;
     struct ast_node *body;
     struct ast_node *else_body;
+    int nargs;
     int offset;
     union {
     uint64_t integer;

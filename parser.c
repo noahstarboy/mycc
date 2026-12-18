@@ -173,23 +173,34 @@ static ast_node_t *statement(void)
     return node;
 }
 
+static ast_node_t *function(void)
+{
+    if (!check_token(INT_KW)) fail("expected int");
+    next();
+    if (!check_token(IDENTIFIER)) fail("expected function name");
+
+    ast_node_t *fn = calloc(1, sizeof(ast_node_t));
+    fn->ty = FUNC;
+    fn->identifier = list->lexeme;
+    next();
+
+    count = 0;                           // each function starts with no variables
+    expect(LPAREN, "expected (");
+    expect(RPAREN, "expected )");        // parameters come in part 2
+    if (!check_token(LBRACE)) fail("expected {");
+    fn->body = statement();
+    return fn;
+}
+
 ast_node_t *ast_parse(void)
 {
     list = head->next;
 
-    if (check_token(INT_KW) && list->next &&
-        strcmp(list->next->lexeme, "main") == 0) {
-        next();                              // skip int
-        next();                              // skip main
-        expect(LPAREN, "expected (");
-        expect(RPAREN, "expected )");
-        if (!check_token(LBRACE)) fail("expected {");
-    }
     ast_node_t *first = NULL;
     ast_node_t **tail = &first;
 
     while (list) {
-        *tail = statement();
+        *tail = function();
         tail = &(*tail)->next;
     }
     return first;
@@ -277,8 +288,18 @@ ast_node_t *factor(void)
         next();                          // skip )
         return node;
     }
+    
+    if (check_token(IDENTIFIER) && check_next(LPAREN)) {
+        ast_node_t *node = calloc(1, sizeof(ast_node_t));
+        node->ty = CALL;
+        node->identifier = list->lexeme;
+        next();                          // skip the name
+        next();                          // skip (
+        expect(RPAREN, "expected )");    // arguments come in part 2
+        return node;
+    }
 
-        if (check_token(IDENTIFIER)) {
+    if (check_token(IDENTIFIER)) {
         ast_node_t *node = calloc(1, sizeof(ast_node_t));
         node->ty = ID;
         node->identifier = list->lexeme;

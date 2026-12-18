@@ -74,6 +74,9 @@ token_t *lexer_parse(const char *source)
             case '}':
                 lexer_push(RBRACE, "}");
                 break;
+            case ',':
+                lexer_push(COMMA, ",");
+                break;
 
         }
 

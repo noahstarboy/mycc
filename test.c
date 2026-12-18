@@ -1,6 +1,8 @@
-int main() {
-    int s = 0;
-    for (int i = 0; i < 3; i = i + 1) { s = s + i; }
-    for (int i = 0; i < 4; i = i + 1) { s = s + i; }
-    return s;
+int five() { return 5; }
+
+int double_it() {
+    int x = five();
+    return x * 2;
 }
+
+int main() { return double_it() + five(); }
