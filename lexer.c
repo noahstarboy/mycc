@@ -37,7 +37,11 @@ token_t *lexer_parse(const char *source)
                 lexer_push(STAR, "*");
                 break;
             case '/':
-                lexer_push(SLASH, "/");
+                if (source[i + 1] == '/') {          // comment: skip the line
+                    while (source[i + 1] && source[i + 1] != '\n') i++;
+                } else {
+                    lexer_push(SLASH, "/");
+                }
                 break;
             case '(':
                 lexer_push(LPAREN, "(");
@@ -92,6 +96,8 @@ token_t *lexer_parse(const char *source)
                 lexer_push(WHILE, word);  
             } else if (strcmp(word, "else") == 0) {
                 lexer_push(ELSE, word);
+            } else if (strcmp(word, "for") == 0) {
+                lexer_push(FOR, word);
             } else {
                 lexer_push(IDENTIFIER, word);
             }

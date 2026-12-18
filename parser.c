@@ -57,6 +57,18 @@ static void expect(token_type_t ty, const char *msg)
     next();
 }
 
+static ast_node_t *assignment(void)
+{
+    ast_node_t *node = calloc(1, sizeof(ast_node_t));
+    node->ty = SET;
+    node->offset = find_var(list->lexeme);
+    if (!node->offset) fail("unknown variable");
+    next();
+    expect(ASSIGN, "expected =");
+    node->value = expression();
+    return node;
+}
+
 static ast_node_t *statement(void)
 {
     ast_node_t *node = calloc(1, sizeof(ast_node_t));
@@ -76,6 +88,7 @@ static ast_node_t *statement(void)
     }
 
     if (check_token(LBRACE)) {
+        int saved = count;
         next();
         node->ty = BLOCK;
         ast_node_t **tail = &node->body;
@@ -84,6 +97,7 @@ static ast_node_t *statement(void)
             tail = &(*tail)->next;
         }
         expect(RBRACE, "expected }");
+        count = saved;
         return node;
     }
 
@@ -98,13 +112,37 @@ static ast_node_t *statement(void)
     }
 
     if (check_token(IDENTIFIER)) {
-        node->ty = SET;
-        node->offset = find_var(list->lexeme);
-        if (!node->offset) fail("unknown variable");
-        next();
-        expect(ASSIGN, "expected =");
-        node->value = expression();
+        free(node);
+        node = assignment();
         expect(SEMICOLON, "expected ;");
+        return node;
+    }
+
+    if (check_token(FOR)) {
+        int saved = count;
+        next();
+        expect(LPAREN, "expected (");
+        ast_node_t *init = statement();              // eats its own ;
+        ast_node_t *cond = expression();
+        expect(SEMICOLON, "expected ;");
+        ast_node_t *step = assignment();
+        expect(RPAREN, "expected )");
+        ast_node_t *body = statement();
+
+        ast_node_t *inner = calloc(1, sizeof(ast_node_t));
+        inner->ty = BLOCK;                           // { body; step }
+        inner->body = body;
+        body->next = step;
+
+        ast_node_t *loop = calloc(1, sizeof(ast_node_t));
+        loop->ty = LOOP;                             // while (cond) inner
+        loop->value = cond;
+        loop->body = inner;
+
+        node->ty = BLOCK;                            // { init; loop }
+        node->body = init;
+        init->next = loop;
+        count = saved;
         return node;
     }
 
