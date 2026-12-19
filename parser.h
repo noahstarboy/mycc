@@ -41,6 +41,8 @@ typedef enum ast_type {
     ADDR,
     DEREF,
     STORE,
+    INDEX,
+    SET_INDEX,
 } ast_type_t;
 
 typedef enum expr_type {
@@ -67,6 +69,7 @@ typedef struct ast_node {
     struct ast_node *body;
     struct ast_node *else_body;
     int nargs;
+    int is_array;
     struct ast_node *args[6];
     int offset;
     union {

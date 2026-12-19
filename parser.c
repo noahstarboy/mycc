@@ -35,20 +35,50 @@ uint8_t check_token(token_type_t ty)
     return list->ty == ty;
 }
 
+/* ---- symbol table: every variable owns one or more 8-byte slots ---- */
+
 static char *names[100];
+static int offsets[100];
+static int arrays[100];
 static int count = 0;
+static int slots = 0;
+
+static int find_index(const char *name)
+{
+    for (int i = count - 1; i >= 0; i--)
+        if (strcmp(names[i], name) == 0) return i;
+    return -1;
+}
 
 static int find_var(const char *name)
 {
-    for (int i = 0; i < count; i++)
-        if (strcmp(names[i], name) == 0) return (i + 1) * 8;
-    return 0;
+    int i = find_index(name);
+    return i < 0 ? 0 : offsets[i];
+}
+
+static int is_array(const char *name)
+{
+    int i = find_index(name);
+    return i >= 0 && arrays[i];
 }
 
 static void fail(const char *msg)
 {
     fprintf(stderr, "error: %s\n", msg);
     exit(1);
+}
+
+static int declare(char *name, int nslots, int arr)
+{
+    if (find_index(name) >= 0) fail("variable already declared");
+    if (count == 100) fail("too many variables");
+    if (slots + nslots > 100) fail("too much local storage");
+    slots += nslots;
+    names[count] = name;
+    offsets[count] = slots * 8;
+    arrays[count] = arr;
+    count++;
+    return slots * 8;
 }
 
 static void expect(token_type_t ty, const char *msg)
@@ -60,10 +90,23 @@ static void expect(token_type_t ty, const char *msg)
 static ast_node_t *assignment(void)
 {
     ast_node_t *node = calloc(1, sizeof(ast_node_t));
-    node->ty = SET;
-    node->offset = find_var(list->lexeme);
+    char *name = list->lexeme;
+    node->offset = find_var(name);
     if (!node->offset) fail("unknown variable");
     next();
+
+    if (check_token(LBRACKET)) {             // a[i] = value
+        next();
+        node->ty = SET_INDEX;
+        node->is_array = is_array(name);
+        node->body = expression();           // the index
+        expect(RBRACKET, "expected ]");
+        expect(ASSIGN, "expected =");
+        node->value = expression();
+        return node;
+    }
+
+    node->ty = SET;
     expect(ASSIGN, "expected =");
     node->value = expression();
     return node;
@@ -89,6 +132,7 @@ static ast_node_t *statement(void)
 
     if (check_token(LBRACE)) {
         int saved = count;
+        int saved_slots = slots;
         next();
         node->ty = BLOCK;
         ast_node_t **tail = &node->body;
@@ -98,6 +142,7 @@ static ast_node_t *statement(void)
         }
         expect(RBRACE, "expected }");
         count = saved;
+        slots = saved_slots;
         return node;
     }
 
@@ -137,6 +182,7 @@ static ast_node_t *statement(void)
 
     if (check_token(FOR)) {
         int saved = count;
+        int saved_slots = slots;
         next();
         expect(LPAREN, "expected (");
         ast_node_t *init = statement();      // eats its own ;
@@ -160,6 +206,7 @@ static ast_node_t *statement(void)
         node->body = init;
         init->next = loop;
         count = saved;
+        slots = saved_slots;
         return node;
     }
 
@@ -169,16 +216,25 @@ static ast_node_t *statement(void)
         if (!check_token(IDENTIFIER)) fail("expected name");
         char *name = list->lexeme;
         next();
-        expect(ASSIGN, "expected =");
 
+        if (check_token(LBRACKET)) {         // int a[5];
+            next();
+            if (!check_token(NUMBER)) fail("expected array size");
+            int n = atoi(list->lexeme);
+            if (n <= 0) fail("bad array size");
+            next();
+            expect(RBRACKET, "expected ]");
+            expect(SEMICOLON, "expected ;");
+            declare(name, n, 1);
+            node->ty = BLOCK;                // nothing to run
+            return node;
+        }
+
+        expect(ASSIGN, "expected =");
         node->ty = DECL;
         node->identifier = name;
         node->value = expression();
-
-        if (find_var(name)) fail("variable already declared");
-        if (count == 100) fail("too many variables");
-        names[count++] = name;
-        node->offset = count * 8;
+        node->offset = declare(name, 1, 0);
     } else if (check_token(RETURN)) {
         next();
         node->ty = RET;
@@ -203,7 +259,8 @@ static ast_node_t *function(void)
     fn->identifier = list->lexeme;
     next();
 
-    count = 0;                               // each function starts with no variables
+    count = 0;                               // each function starts empty
+    slots = 0;
     expect(LPAREN, "expected (");
     while (!check_token(RPAREN)) {
         if (fn->nargs == 6) fail("too many parameters");
@@ -211,7 +268,7 @@ static ast_node_t *function(void)
         next();
         while (check_token(STAR)) next();    // pointer parameter
         if (!check_token(IDENTIFIER)) fail("expected parameter name");
-        names[count++] = list->lexeme;       // parameters are variables too
+        declare(list->lexeme, 1, 0);         // parameters are variables too
         fn->nargs++;
         next();
         if (check_token(COMMA)) next(); else break;
@@ -410,11 +467,23 @@ ast_node_t *factor(void)
 
     if (check_token(IDENTIFIER)) {
         ast_node_t *node = calloc(1, sizeof(ast_node_t));
-        node->ty = ID;
-        node->identifier = list->lexeme;
-        node->offset = find_var(list->lexeme);
+        char *name = list->lexeme;
+        node->identifier = name;
+        node->offset = find_var(name);
         if (!node->offset) fail("unknown variable");
+        node->is_array = is_array(name);
         next();
+
+        if (check_token(LBRACKET)) {     // a[i]
+            next();
+            node->ty = INDEX;
+            node->value = expression();
+            expect(RBRACKET, "expected ]");
+        } else if (node->is_array) {     // an array name means its address
+            node->ty = ADDR;
+        } else {
+            node->ty = ID;
+        }
         return node;
     }
 

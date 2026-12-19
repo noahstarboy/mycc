@@ -115,6 +115,12 @@ token_t *lexer_parse(const char *source)
                 if (source[i + 1] == '|') { lexer_push(LOG_OR, "||"); i++; }
                 else lexer_push(OR, "|");
                 break;
+            case '[':
+                lexer_push(LBRACKET, "[");
+                break;
+            case ']':
+                lexer_push(RBRACKET, "]");
+                break;
         }
 
               if (isalpha(current) || current == '_') {

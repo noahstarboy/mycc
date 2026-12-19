@@ -27,6 +27,8 @@ typedef enum token_type {
     INT_KW,
     LBRACE,
     RBRACE,
+    LBRACKET,
+    RBRACKET,
     COMMA,
 
     // logival operators

@@ -101,10 +101,26 @@ void codegen(ast_node_t *n)
         printf("  mov (%%rax), %%rax\n");
 
     } else if (n->ty == STORE) {
-        codegen(n->body);                    // address
+        codegen(n->body);                    
         printf("  push %%rax\n");
-        codegen(n->value);                   // value
+        codegen(n->value);                   
         printf("  pop %%rcx\n  mov %%rax, (%%rcx)\n");
+
+    } else if (n->ty == INDEX) {                              
+        codegen(n->value);                                    
+        printf("  imul $8, %%rax\n");
+        if (n->is_array) printf("  lea -%d(%%rbp), %%rcx\n", n->offset);
+        else             printf("  mov -%d(%%rbp), %%rcx\n", n->offset);
+        printf("  add %%rcx, %%rax\n  mov (%%rax), %%rax\n");
+
+    } else if (n->ty == SET_INDEX) {                         
+        codegen(n->value);                                    
+        printf("  push %%rax\n");
+        codegen(n->body);                                     
+        printf("  imul $8, %%rax\n");
+        if (n->is_array) printf("  lea -%d(%%rbp), %%rcx\n", n->offset);
+        else             printf("  mov -%d(%%rbp), %%rcx\n", n->offset);
+        printf("  add %%rcx, %%rax\n  pop %%rcx\n  mov %%rcx, (%%rax)\n");
 
     } else if (n->ty == UNARY) {
         codegen(n->unary.node);
