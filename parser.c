@@ -298,6 +298,14 @@ ast_node_t *factor(void)
         return node;
     }
 
+    if (check_token(STRING)) {
+        ast_node_t *node = calloc(1, sizeof(ast_node_t));
+        node->ty = STR;
+        node->identifier = list->lexeme;
+        next();
+        return node;
+    }
+
     if (check_token(LPAREN)) {
         next();                          // skip (
         ast_node_t *node = expression(); // parse what's inside

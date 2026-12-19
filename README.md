@@ -11,6 +11,8 @@ x86-64 assembly (AT&T syntax) for Linux.
 - Control flow: `if` / `else`, `while`, `for`
 - Blocks `{ }` with scoping
 - `return`, `int main()` and `//` comments
+- Functions with up to 6 parameters, calls and recursion
+- `printf` with string literals, and `#include` lines are skipped
 
 ## How it works
 
@@ -59,7 +61,7 @@ and the results are compared.
 
 ## Not supported yet
 
-Functions with parameters, pointers, arrays, `char`, strings, `printf`.
+Pointers, arrays, `char`, string variables, global variables, `&&`, `||`, `!`.
 
 ## Credits
 

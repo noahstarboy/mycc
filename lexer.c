@@ -77,6 +77,36 @@ token_t *lexer_parse(const char *source)
             case ',':
                 lexer_push(COMMA, ",");
                 break;
+            case '#':                                /* skip lines like #include */
+                while (source[i + 1] && source[i + 1] != '\n') i++;
+                break;
+            case '"': {                              /* string literal */
+                char *text = malloc(strlen(&source[i]) + 1);
+                size_t n = 0;
+                i++;
+                while (source[i] && source[i] != '"') {
+                    if (source[i] == '\\') {
+                        i++;
+                        switch (source[i]) {
+                            case 'n':  text[n++] = '\n'; break;
+                            case 't':  text[n++] = '\t'; break;
+                            case '\\': text[n++] = '\\'; break;
+                            case '"':  text[n++] = '"';  break;
+                            default:   text[n++] = source[i]; break;
+                        }
+                    } else {
+                        text[n++] = source[i];
+                    }
+                    i++;
+                }
+                if (source[i] != '"') {
+                    fprintf(stderr, "error: unterminated string\n");
+                    exit(1);
+                }
+                text[n] = '\0';
+                lexer_push(STRING, text);
+                break;
+            }
 
         }
 

@@ -3,19 +3,36 @@
 #include "parser.h"
 
 static const char *regs[] = {"%rdi", "%rsi", "%rdx", "%rcx", "%r8", "%r9"};
+static void emit_string(const char *s)
+{
+    putchar('"');
+    for (; *s; s++) {
+        unsigned char c = (unsigned char)*s;
+        if (c == '"' || c == '\\') printf("\\%c", c);
+        else if (c == '\n')        printf("\\n");
+        else if (c == '\t')        printf("\\t");
+        else if (c < 32 || c > 126) printf("\\%03o", c);
+        else                       putchar(c);
+    }
+    putchar('"');
+}
 
 void codegen(ast_node_t *n)
 {
     if (n->ty == INTEGER) {
         printf("  mov $%lu, %%rax\n", (unsigned long)n->integer);
+
     } else if (n->ty == ID) {
-        printf("  mov -%d(%%rbp), %%rax\n", n->offset);       // read variable
+        printf("  mov -%d(%%rbp), %%rax\n", n->offset);
+
     } else if (n->ty == DECL) {
         codegen(n->value);
-        printf("  mov %%rax, -%d(%%rbp)\n", n->offset);       // store variable
+        printf("  mov %%rax, -%d(%%rbp)\n", n->offset);
+
     } else if (n->ty == RET) {
         codegen(n->value);
         printf("  leave\n  ret\n");
+
     } else if (n->ty == IF_STMT) {
         static int labels = 0;
         int label = labels++;
@@ -25,13 +42,16 @@ void codegen(ast_node_t *n)
         printf("  jmp .Lend%d\n.Lelse%d:\n", label, label);
         if (n->else_body) codegen(n->else_body);
         printf(".Lend%d:\n", label);
+
     } else if (n->ty == BLOCK) {
         for (ast_node_t *s = n->body; s; s = s->next) {
             codegen(s);
         }
+
     } else if (n->ty == SET) {
         codegen(n->value);
         printf("  mov %%rax, -%d(%%rbp)\n", n->offset);
+
     } else if (n->ty == LOOP) {
         static int loops = 0;
         int label = loops++;
@@ -40,23 +60,39 @@ void codegen(ast_node_t *n)
         printf("  cmp $0, %%rax\n  je .Wend%d\n", label);
         codegen(n->body);
         printf("  jmp .Wstart%d\n.Wend%d:\n", label, label);
+
     } else if (n->ty == FUNC) {
         printf(".globl %s\n%s:\n", n->identifier, n->identifier);
         printf("  push %%rbp\n  mov %%rsp, %%rbp\n  sub $800, %%rsp\n");
-        for (int i = 0; i < n->nargs; i++) {                  // save parameters
+        for (int i = 0; i < n->nargs; i++) {                  
             printf("  mov %s, -%d(%%rbp)\n", regs[i], (i + 1) * 8);
         }
         codegen(n->body);
         printf("  mov $0, %%rax\n  leave\n  ret\n");
+
+    } else if (n->ty == STR) {
+        static int strs = 0;
+        int label = strs++;
+        printf(".section .rodata\n.LC%d:\n  .string ", label);
+        emit_string(n->identifier);
+        printf("\n.text\n  lea .LC%d(%%rip), %%rax\n", label);
+
     } else if (n->ty == CALL) {
-        for (int i = 0; i < n->nargs; i++) {                  // evaluate arguments
+        static int calls = 0;
+        int label = calls++;
+        for (int i = 0; i < n->nargs; i++) {              
             codegen(n->args[i]);
             printf("  push %%rax\n");
         }
-        for (int i = n->nargs - 1; i >= 0; i--) {             // move into registers
+        for (int i = n->nargs - 1; i >= 0; i--) {             
             printf("  pop %s\n", regs[i]);
         }
-        printf("  call %s\n", n->identifier);
+        printf("  mov %%rsp, %%rax\n  and $15, %%rax\n  jnz .Lcall%d\n", label);
+        printf("  mov $0, %%rax\n  call %s\n  jmp .Lcallend%d\n", n->identifier, label);
+        printf(".Lcall%d:\n  sub $8, %%rsp\n  mov $0, %%rax\n  call %s\n  add $8, %%rsp\n",
+               label, n->identifier);
+        printf(".Lcallend%d:\n", label);
+
     } else if (n->ty == BINARY) {
         codegen(n->binary.right);
         printf("  push %%rax\n");

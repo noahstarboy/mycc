@@ -35,6 +35,7 @@ typedef enum ast_type {
     LOOP,
     FUNC,
     CALL,
+    STR,
 } ast_type_t;
 
 typedef enum expr_type {
