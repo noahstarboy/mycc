@@ -13,6 +13,7 @@ x86-64 assembly (AT&T syntax) for Linux.
 - `return`, `int main()` and `//` comments
 - Functions with up to 6 parameters, calls and recursion
 - `printf` with string literals, and `#include` lines are skipped
+- Logical operators `&&` `||` `!` with short-circuiting, and unary minus
 
 ## How it works
 
@@ -61,7 +62,7 @@ and the results are compared.
 
 ## Not supported yet
 
-Pointers, arrays, `char`, string variables, global variables, `&&`, `||`, `!`.
+Pointers, arrays, `char`, string variables, global variables.
 
 ## Credits
 

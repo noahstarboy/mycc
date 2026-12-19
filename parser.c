@@ -111,9 +111,19 @@ static ast_node_t *statement(void)
         return node;
     }
 
+    if (check_token(STAR)) {                 // *p = value;
+        next();
+        node->ty = STORE;
+        node->body = unary();                // which address to write to
+        expect(ASSIGN, "expected =");
+        node->value = expression();
+        expect(SEMICOLON, "expected ;");
+        return node;
+    }
+
     if (check_token(IDENTIFIER) && check_next(LPAREN)) {
         free(node);
-        node = factor();                 // a call used as a statement
+        node = factor();                     // a call used as a statement
         expect(SEMICOLON, "expected ;");
         return node;
     }
@@ -129,7 +139,7 @@ static ast_node_t *statement(void)
         int saved = count;
         next();
         expect(LPAREN, "expected (");
-        ast_node_t *init = statement();              // eats its own ;
+        ast_node_t *init = statement();      // eats its own ;
         ast_node_t *cond = expression();
         expect(SEMICOLON, "expected ;");
         ast_node_t *step = assignment();
@@ -137,16 +147,16 @@ static ast_node_t *statement(void)
         ast_node_t *body = statement();
 
         ast_node_t *inner = calloc(1, sizeof(ast_node_t));
-        inner->ty = BLOCK;                           // { body; step }
+        inner->ty = BLOCK;                   // { body; step }
         inner->body = body;
         body->next = step;
 
         ast_node_t *loop = calloc(1, sizeof(ast_node_t));
-        loop->ty = LOOP;                             // while (cond) inner
+        loop->ty = LOOP;                     // while (cond) inner
         loop->value = cond;
         loop->body = inner;
 
-        node->ty = BLOCK;                            // { init; loop }
+        node->ty = BLOCK;                    // { init; loop }
         node->body = init;
         init->next = loop;
         count = saved;
@@ -155,6 +165,7 @@ static ast_node_t *statement(void)
 
     if (check_token(INT_KW)) {
         next();
+        while (check_token(STAR)) next();    // pointer declaration
         if (!check_token(IDENTIFIER)) fail("expected name");
         char *name = list->lexeme;
         next();
@@ -184,6 +195,7 @@ static ast_node_t *function(void)
 {
     if (!check_token(INT_KW)) fail("expected int");
     next();
+    while (check_token(STAR)) next();        // pointer return type
     if (!check_token(IDENTIFIER)) fail("expected function name");
 
     ast_node_t *fn = calloc(1, sizeof(ast_node_t));
@@ -191,12 +203,13 @@ static ast_node_t *function(void)
     fn->identifier = list->lexeme;
     next();
 
-    count = 0;                           // each function starts with no variables
+    count = 0;                               // each function starts with no variables
     expect(LPAREN, "expected (");
     while (!check_token(RPAREN)) {
         if (fn->nargs == 6) fail("too many parameters");
         if (!check_token(INT_KW)) fail("expected int");
         next();
+        while (check_token(STAR)) next();    // pointer parameter
         if (!check_token(IDENTIFIER)) fail("expected parameter name");
         names[count++] = list->lexeme;       // parameters are variables too
         fn->nargs++;
@@ -224,7 +237,7 @@ ast_node_t *ast_parse(void)
     return first;
 }
 
-ast_node_t *expression(void)               
+ast_node_t *expression(void)               // handles ||
 {
     ast_node_t *t = logical_and();
 
@@ -241,7 +254,7 @@ ast_node_t *expression(void)
     return t;
 }
 
-ast_node_t *logical_and(void)              
+ast_node_t *logical_and(void)              // handles &&
 {
     ast_node_t *t = comparison();
 
@@ -258,7 +271,7 @@ ast_node_t *logical_and(void)
     return t;
 }
 
-ast_node_t *unary(void)                  
+ast_node_t *unary(void)                    // handles -x, !x, &x and *p
 {
     if (check_token(MINUS) || check_token(NOT)) {
         ast_node_t *node = calloc(1, sizeof(ast_node_t));
@@ -266,6 +279,25 @@ ast_node_t *unary(void)
         node->unary.op = check_token(MINUS) ? OP_MINUS : OP_NOT;
         next();
         node->unary.node = unary();
+        return node;
+    }
+
+    if (check_token(AND)) {                // &x: the address of x
+        next();
+        if (!check_token(IDENTIFIER)) fail("expected variable after &");
+        ast_node_t *node = calloc(1, sizeof(ast_node_t));
+        node->ty = ADDR;
+        node->offset = find_var(list->lexeme);
+        if (!node->offset) fail("unknown variable");
+        next();
+        return node;
+    }
+
+    if (check_token(STAR)) {               // *p: the value p points to
+        next();
+        ast_node_t *node = calloc(1, sizeof(ast_node_t));
+        node->ty = DEREF;
+        node->value = unary();
         return node;
     }
 

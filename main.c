@@ -93,10 +93,24 @@ void codegen(ast_node_t *n)
                label, n->identifier);
         printf(".Lcallend%d:\n", label);
 
+    } else if (n->ty == ADDR) {
+        printf("  lea -%d(%%rbp), %%rax\n", n->offset);
+
+    } else if (n->ty == DEREF) {
+        codegen(n->value);
+        printf("  mov (%%rax), %%rax\n");
+
+    } else if (n->ty == STORE) {
+        codegen(n->body);                    // address
+        printf("  push %%rax\n");
+        codegen(n->value);                   // value
+        printf("  pop %%rcx\n  mov %%rax, (%%rcx)\n");
+
     } else if (n->ty == UNARY) {
         codegen(n->unary.node);
         if (n->unary.op == OP_MINUS) printf("  neg %%rax\n");
         if (n->unary.op == OP_NOT)   printf("  cmp $0, %%rax\n  sete %%al\n  movzb %%al, %%rax\n");
+
     } else if (n->ty == BINARY && n->binary.op == OP_AND) {
         static int ands = 0;
         int label = ands++;
@@ -106,6 +120,7 @@ void codegen(ast_node_t *n)
         printf("  cmp $0, %%rax\n  je .Landf%d\n", label);
         printf("  mov $1, %%rax\n  jmp .Lande%d\n.Landf%d:\n  mov $0, %%rax\n.Lande%d:\n",
                label, label, label);
+
     } else if (n->ty == BINARY && n->binary.op == OP_OR) {
         static int ors = 0;
         int label = ors++;

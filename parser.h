@@ -38,6 +38,9 @@ typedef enum ast_type {
     FUNC,
     CALL,
     STR,
+    ADDR,
+    DEREF,
+    STORE,
 } ast_type_t;
 
 typedef enum expr_type {
