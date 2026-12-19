@@ -111,6 +111,13 @@ static ast_node_t *statement(void)
         return node;
     }
 
+    if (check_token(IDENTIFIER) && check_next(LPAREN)) {
+        free(node);
+        node = factor();                 // a call used as a statement
+        expect(SEMICOLON, "expected ;");
+        return node;
+    }
+
     if (check_token(IDENTIFIER)) {
         free(node);
         node = assignment();
@@ -186,7 +193,18 @@ static ast_node_t *function(void)
 
     count = 0;                           // each function starts with no variables
     expect(LPAREN, "expected (");
-    expect(RPAREN, "expected )");        // parameters come in part 2
+    while (!check_token(RPAREN)) {
+        if (fn->nargs == 6) fail("too many parameters");
+        if (!check_token(INT_KW)) fail("expected int");
+        next();
+        if (!check_token(IDENTIFIER)) fail("expected parameter name");
+        names[count++] = list->lexeme;       // parameters are variables too
+        fn->nargs++;
+        next();
+        if (check_token(COMMA)) next(); else break;
+    }
+    expect(RPAREN, "expected )");
+
     if (!check_token(LBRACE)) fail("expected {");
     fn->body = statement();
     return fn;
@@ -238,7 +256,7 @@ ast_node_t *sum(void)
     ast_node_t *t = term();
 
     while (check_token(PLUS) || check_token(MINUS)) {
-        ast_node_t *b = malloc(sizeof(ast_node_t));
+        ast_node_t *b = calloc(1, sizeof(ast_node_t));
         b->ty = BINARY;
         b->binary.op = check_token(PLUS) ? OP_PLUS : OP_MINUS;
         next();
@@ -249,7 +267,6 @@ ast_node_t *sum(void)
     }
 
     return t;
-
 }
 
 ast_node_t *term(void)
@@ -257,7 +274,7 @@ ast_node_t *term(void)
     ast_node_t *t = factor();
 
     while (check_token(STAR) || check_token(SLASH)) {
-        ast_node_t *b = malloc(sizeof(ast_node_t));
+        ast_node_t *b = calloc(1, sizeof(ast_node_t));
         b->ty = BINARY;
         b->binary.op = check_token(STAR) ? OP_STAR : OP_SLASH;
         next();
@@ -268,13 +285,12 @@ ast_node_t *term(void)
     }
 
     return t;
-
 }
 
 ast_node_t *factor(void)
 {
     if (check_token(NUMBER)) {
-        ast_node_t *node = malloc(sizeof(ast_node_t));
+        ast_node_t *node = calloc(1, sizeof(ast_node_t));
         node->integer = atoi(list->lexeme);
         node->ty = INTEGER;
         next();
@@ -288,14 +304,19 @@ ast_node_t *factor(void)
         next();                          // skip )
         return node;
     }
-    
+
     if (check_token(IDENTIFIER) && check_next(LPAREN)) {
         ast_node_t *node = calloc(1, sizeof(ast_node_t));
         node->ty = CALL;
         node->identifier = list->lexeme;
         next();                          // skip the name
         next();                          // skip (
-        expect(RPAREN, "expected )");    // arguments come in part 2
+        while (!check_token(RPAREN)) {
+            if (node->nargs == 6) fail("too many arguments");
+            node->args[node->nargs++] = expression();
+            if (check_token(COMMA)) next(); else break;
+        }
+        expect(RPAREN, "expected )");
         return node;
     }
 
@@ -315,7 +336,7 @@ ast_node_t *factor(void)
 void ast_walk(ast_node_t *ast)
 {
     if (!ast) return;
-        if (ast->ty == ID) printf("%s", ast->identifier);
+    if (ast->ty == ID) printf("%s", ast->identifier);
     if (ast->ty == DECL) {
         printf("int %s = ", ast->identifier);
         ast_walk(ast->value);

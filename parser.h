@@ -61,6 +61,7 @@ typedef struct ast_node {
     struct ast_node *body;
     struct ast_node *else_body;
     int nargs;
+    struct ast_node *args[6];
     int offset;
     union {
     uint64_t integer;

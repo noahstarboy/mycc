@@ -2,6 +2,8 @@
 #include "lexer.h"
 #include "parser.h"
 
+static const char *regs[] = {"%rdi", "%rsi", "%rdx", "%rcx", "%r8", "%r9"};
+
 void codegen(ast_node_t *n)
 {
     if (n->ty == INTEGER) {
@@ -23,26 +25,37 @@ void codegen(ast_node_t *n)
         printf("  jmp .Lend%d\n.Lelse%d:\n", label, label);
         if (n->else_body) codegen(n->else_body);
         printf(".Lend%d:\n", label);
-        printf(".L%d:\n", label);
     } else if (n->ty == BLOCK) {
-        for (ast_node_t *s = n->body; s; s = s->next) codegen(s);
+        for (ast_node_t *s = n->body; s; s = s->next) {
+            codegen(s);
+        }
     } else if (n->ty == SET) {
         codegen(n->value);
-        printf(" mov %%rax, -%d(%%rbp)\n", n->offset);
+        printf("  mov %%rax, -%d(%%rbp)\n", n->offset);
     } else if (n->ty == LOOP) {
         static int loops = 0;
         int label = loops++;
         printf(".Wstart%d:\n", label);
         codegen(n->value);
-        printf(" cmp $0, %%rax\n je .Wend%d\n", label);
+        printf("  cmp $0, %%rax\n  je .Wend%d\n", label);
         codegen(n->body);
-        printf(" jmp .Wstart%d\n.Wend%d:\n", label, label);
+        printf("  jmp .Wstart%d\n.Wend%d:\n", label, label);
     } else if (n->ty == FUNC) {
         printf(".globl %s\n%s:\n", n->identifier, n->identifier);
         printf("  push %%rbp\n  mov %%rsp, %%rbp\n  sub $800, %%rsp\n");
+        for (int i = 0; i < n->nargs; i++) {                  // save parameters
+            printf("  mov %s, -%d(%%rbp)\n", regs[i], (i + 1) * 8);
+        }
         codegen(n->body);
         printf("  mov $0, %%rax\n  leave\n  ret\n");
     } else if (n->ty == CALL) {
+        for (int i = 0; i < n->nargs; i++) {                  // evaluate arguments
+            codegen(n->args[i]);
+            printf("  push %%rax\n");
+        }
+        for (int i = n->nargs - 1; i >= 0; i--) {             // move into registers
+            printf("  pop %s\n", regs[i]);
+        }
         printf("  call %s\n", n->identifier);
     } else if (n->ty == BINARY) {
         codegen(n->binary.right);
@@ -50,12 +63,12 @@ void codegen(ast_node_t *n)
         codegen(n->binary.left);
         printf("  pop %%rcx\n");
 
-        if (n->binary.op == OP_PLUS)  printf("  add %%rcx, %%rax\n");
-        if (n->binary.op == OP_MINUS) printf("  sub %%rcx, %%rax\n");
-        if (n->binary.op == OP_STAR)  printf("  imul %%rcx, %%rax\n");
-        if (n->binary.op == OP_SLASH) printf("  cqo\n  idiv %%rcx\n");
-        if (n->binary.op == OP_GREATER) printf("  cmp %%rcx, %%rax\n  setg %%al\n  movzb %%al, %%rax\n");
-        if (n->binary.op == OP_LESS)    printf("  cmp %%rcx, %%rax\n  setl %%al\n  movzb %%al, %%rax\n");
+        if (n->binary.op == OP_PLUS)       printf("  add %%rcx, %%rax\n");
+        if (n->binary.op == OP_MINUS)      printf("  sub %%rcx, %%rax\n");
+        if (n->binary.op == OP_STAR)       printf("  imul %%rcx, %%rax\n");
+        if (n->binary.op == OP_SLASH)      printf("  cqo\n  idiv %%rcx\n");
+        if (n->binary.op == OP_GREATER)    printf("  cmp %%rcx, %%rax\n  setg %%al\n  movzb %%al, %%rax\n");
+        if (n->binary.op == OP_LESS)       printf("  cmp %%rcx, %%rax\n  setl %%al\n  movzb %%al, %%rax\n");
         if (n->binary.op == OP_GREATER_EQ) printf("  cmp %%rcx, %%rax\n  setge %%al\n  movzb %%al, %%rax\n");
         if (n->binary.op == OP_LESS_EQ)    printf("  cmp %%rcx, %%rax\n  setle %%al\n  movzb %%al, %%rax\n");
         if (n->binary.op == OP_EQUAL)      printf("  cmp %%rcx, %%rax\n  sete %%al\n  movzb %%al, %%rax\n");
@@ -84,7 +97,9 @@ int main(int argc, char **argv)
     lexer_parse(source);
     ast_node_t *ast = ast_parse();
 
-    for (ast_node_t *n = ast; n; n = n->next) codegen(n);
+    for (ast_node_t *n = ast; n; n = n->next) {
+        codegen(n);
+    }
 
     printf(".section .note.GNU-stack,\"\",@progbits\n");
     return 0;
