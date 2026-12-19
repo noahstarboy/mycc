@@ -107,7 +107,14 @@ token_t *lexer_parse(const char *source)
                 lexer_push(STRING, text);
                 break;
             }
-
+            case '&':
+                if (source[i + 1] == '&') { lexer_push(LOG_AND, "&&"); i++; }
+                else lexer_push(AND, "&");
+                break;
+            case '|':
+                if (source[i + 1] == '|') { lexer_push(LOG_OR, "||"); i++; }
+                else lexer_push(OR, "|");
+                break;
         }
 
               if (isalpha(current) || current == '_') {

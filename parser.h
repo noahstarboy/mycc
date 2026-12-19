@@ -19,6 +19,8 @@ typedef enum op {
     OP_NOT_EQ,
 
     OP_NOT,
+    OP_AND,
+    OP_OR,
 } op_t;
 
 typedef enum ast_type {
@@ -85,6 +87,9 @@ uint8_t check_token(token_type_t ty);
 ast_node_t *ast_parse(void);
 ast_node_t *expression(void);
 ast_node_t *sum(void);
+ast_node_t *comparison(void);
+ast_node_t *logical_and(void);
+ast_node_t *unary(void);
 ast_node_t *term(void);
 ast_node_t *factor(void);
 void ast_walk(ast_node_t *ast);

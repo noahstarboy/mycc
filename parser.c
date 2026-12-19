@@ -224,7 +224,55 @@ ast_node_t *ast_parse(void)
     return first;
 }
 
-ast_node_t *expression(void)
+ast_node_t *expression(void)               
+{
+    ast_node_t *t = logical_and();
+
+    while (check_token(LOG_OR)) {
+        next();
+        ast_node_t *b = calloc(1, sizeof(ast_node_t));
+        b->ty = BINARY;
+        b->binary.op = OP_OR;
+        b->binary.left = t;
+        b->binary.right = logical_and();
+        t = b;
+    }
+
+    return t;
+}
+
+ast_node_t *logical_and(void)              
+{
+    ast_node_t *t = comparison();
+
+    while (check_token(LOG_AND)) {
+        next();
+        ast_node_t *b = calloc(1, sizeof(ast_node_t));
+        b->ty = BINARY;
+        b->binary.op = OP_AND;
+        b->binary.left = t;
+        b->binary.right = comparison();
+        t = b;
+    }
+
+    return t;
+}
+
+ast_node_t *unary(void)                  
+{
+    if (check_token(MINUS) || check_token(NOT)) {
+        ast_node_t *node = calloc(1, sizeof(ast_node_t));
+        node->ty = UNARY;
+        node->unary.op = check_token(MINUS) ? OP_MINUS : OP_NOT;
+        next();
+        node->unary.node = unary();
+        return node;
+    }
+
+    return factor();
+}
+
+ast_node_t *comparison(void)
 {
     ast_node_t *t = sum();
 
@@ -271,7 +319,7 @@ ast_node_t *sum(void)
 
 ast_node_t *term(void)
 {
-    ast_node_t *t = factor();
+    ast_node_t *t = unary();
 
     while (check_token(STAR) || check_token(SLASH)) {
         ast_node_t *b = calloc(1, sizeof(ast_node_t));
@@ -279,7 +327,7 @@ ast_node_t *term(void)
         b->binary.op = check_token(STAR) ? OP_STAR : OP_SLASH;
         next();
         b->binary.left = t;
-        b->binary.right = factor();
+        b->binary.right = unary();
 
         t = b;
     }
